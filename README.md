@@ -106,6 +106,52 @@ Windows locked `socadmin` after 10 failed attempts and stopped the brute force. 
 
 ---
 
+## Screenshots
+
+### Lab and pipeline
+| Isolated network (VMnet2) | Isolation tests from Kali (all blocked) |
+|---|---|
+| ![VMnet2](screenshots/01-vmnet2-network.png) | ![Isolation tests](screenshots/02-isolation-tests.png) |
+
+| All log sources arriving in Splunk | Sysmon fields parsed by the add-on |
+|---|---|
+| ![Log sources](screenshots/03-log-sources.png) | ![Sysmon parsing](screenshots/04-sysmon-parsing.png) |
+
+### Detections
+**DET-001: Port scan (1,000 ports from Kali)**
+![DET-001](screenshots/det-001-portscan.png)
+
+**DET-002: Brute force (15 failures, account lockout)**
+![DET-002](screenshots/det-002-bruteforce.png)
+
+**DET-003: Defender blocked the certutil download**
+![DET-003](screenshots/det-003-defender.png)
+
+**DET-004: Download chain, process → file → network linked by one ProcessGuid**
+![DET-004](screenshots/det-004-download-chain.png)
+
+**DET-005: Encoded command line vs decoded 4104 script**
+![DET-005](screenshots/det-005-encoded-vs-4104.png)
+
+**DET-006: New account created and added to Administrators**
+![DET-006](screenshots/det-006-new-admin.png)
+
+**DET-007: Registry Run key persistence**
+![DET-007](screenshots/det-007-runkey.png)
+
+**DET-008: Scheduled task running as SYSTEM**
+![DET-008](screenshots/det-008-schtask.png)
+
+**DET-009: Security log cleared on the victim, but the evidence survived in Splunk**
+![DET-009](screenshots/det-009-log-cleared.png)
+
+### Saved detections and snapshots
+| Detections saved in Splunk | VM snapshot chain |
+|---|---|
+| ![Reports](screenshots/05-reports-list.png) | ![Snapshots](screenshots/06-snapshots.png) |
+
+---
+
 ## Security design decisions
 
 - **Network isolation:** a dedicated host-only VMnet2, static IPs, no gateway, DHCP off. Isolation was **tested**: Kali could not reach the internet, the home router, or Splunk Web.
