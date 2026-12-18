@@ -1,0 +1,13 @@
+# Never commit licences, credentials or installers
+*.lic
+user-seed.conf
+passwd
+*.msi
+*.spl
+*.zip
+*.iso
+*.vmdk
+*.vmsn
+*.vmem
+# Local logs that may contain host details
+*.log
