@@ -105,6 +105,26 @@ Sysmon events 1, 3 and 11 shared the same `ProcessGuid`, which proves one PowerS
 Windows locked `socadmin` after 10 failed attempts and stopped the brute force. Attackers can abuse the same policy to lock out real users (denial of service).
 
 ---
+## SOC Overview dashboard
+
+![SOC Overview dashboard](screenshots/07-soc-dashboard.png)
+
+A single-page Splunk Dashboard Studio view that tells the attack story for an analyst at a glance:
+
+- **KPI cards:** total alerts, High-severity alerts (red when above 0), distinct MITRE ATT&CK techniques and the time of the newest alert.
+- **Attack story:** each stage in kill-chain order (Discovery → Defense Evasion), with its highest severity, the detections that fired and when the stage was first seen.
+- **Latest alerts:** newest first, with a plain-English "what happened" column.
+- **Data health:** whether each log source is still sending data, so a silent forwarder is noticed quickly.
+
+How it's built:
+
+| File | Purpose |
+|---|---|
+| `splunk/macros.conf` | `soc_detection_hits` macro: runs all 9 detections (DET-001 to DET-009) as one search |
+| `lookups/detection_catalog.csv` | Adds the detection name, tactic, kill-chain stage and severity to every hit |
+| `dashboards/soc-overview.json` | Dashboard Studio source: one base search with chained searches, so the panels share a single query |
+
+To rebuild it: create the macro, upload the lookup (Settings → Lookups → Lookup table files), create a new Dashboard Studio dashboard and paste the JSON into the Source editor.
 
 ## Screenshots
 

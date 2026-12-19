@@ -1,0 +1,10 @@
+﻿det_id,detection_name,tactic,stage_order,mitre_technique,severity,description,data_source
+DET-001,Port scan,Discovery,1,T1046,Medium,One computer probed many network ports on the victim within 5 minutes,Security 5152 / 5157
+DET-002,Brute-force logon,Credential Access,2,T1110,Medium,Many wrong passwords from one address within 5 minutes,Security 4625
+DET-003,Defender malware detection,Command and Control,3,T1105,High,Microsoft Defender blocked a malicious download attempt,Defender 1116 / 1117
+DET-004,PowerShell download cradle,Command and Control,3,T1105,Medium,PowerShell downloaded a file from another machine,Sysmon 1
+DET-005,Encoded PowerShell command,Execution,4,T1059.001,Medium,A hidden (Base64-encoded) PowerShell command ran,"Sysmon 1, PowerShell 4104"
+DET-006,New account added to Administrators,Persistence,5,T1136.001,High,A new user account was created and made an administrator,Security 4720 + 4732
+DET-007,Registry Run key persistence,Persistence,5,T1547.001,Medium,A program was set to start automatically at every login,Sysmon 13
+DET-008,Scheduled task created,Persistence,5,T1053.005,High,A scheduled task was created (riskier when it runs as SYSTEM),Security 4698
+DET-009,Event log cleared,Defense Evasion,6,T1070.001,High,A Windows event log was wiped to hide evidence,"Security 1102, System 104"

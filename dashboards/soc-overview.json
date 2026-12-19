@@ -1,0 +1,189 @@
+{
+  "title": "SOC Overview",
+  "description": "Detection summary for the SOC home lab: DET-001 to DET-009 hits, MITRE mapping and data health.",
+  "inputs": {
+    "input_global_trp": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": { "token": "global_time", "defaultValue": "-7d@h,now" }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": { "earliest": "$global_time.earliest$", "latest": "$global_time.latest$" }
+        }
+      }
+    }
+  },
+  "dataSources": {
+    "ds_base": {
+      "type": "ds.search",
+      "name": "Detection hits (base)",
+      "options": {
+        "query": "`soc_detection_hits`\n| lookup detection_catalog.csv det_id OUTPUT detection_name, tactic, stage_order, severity\n| fields _time, det_id, mitre, host, detail, detection_name, tactic, stage_order, severity"
+      }
+    },
+    "ds_total": {
+      "type": "ds.chain",
+      "name": "Total alerts",
+      "options": { "extend": "ds_base", "query": "| stats count" }
+    },
+    "ds_high": {
+      "type": "ds.chain",
+      "name": "High severity",
+      "options": { "extend": "ds_base", "query": "| where severity=\"High\"\n| stats count" }
+    },
+    "ds_techniques": {
+      "type": "ds.chain",
+      "name": "ATT&CK techniques",
+      "options": { "extend": "ds_base", "query": "| stats dc(mitre) as techniques" }
+    },
+    "ds_last": {
+      "type": "ds.chain",
+      "name": "Last alert",
+      "options": { "extend": "ds_base", "query": "| stats max(_time) as last\n| eval last=strftime(last, \"%d %b %H:%M\")" }
+    },
+    "ds_story": {
+      "type": "ds.chain",
+      "name": "Attack story",
+      "options": {
+        "extend": "ds_base",
+        "query": "| eval sev_rank=if(severity=\"High\", 2, 1)\n| stats count as Alerts, values(det_id) as Detections, max(sev_rank) as r, min(_time) as first by stage_order, tactic\n| sort stage_order\n| eval Stage=stage_order.\". \".tactic, \"Highest severity\"=if(r=2, \"High\", \"Medium\"), \"First seen\"=strftime(first, \"%d %b %H:%M\")\n| table Stage, \"Highest severity\", Detections, Alerts, \"First seen\""
+      }
+    },
+    "ds_latest": {
+      "type": "ds.chain",
+      "name": "Latest alerts",
+      "options": {
+        "extend": "ds_base",
+        "query": "| sort - _time\n| eval Time=strftime(_time, \"%d %b %H:%M:%S\")\n| table Time, severity, detection_name, detail, host, mitre\n| rename severity as Severity, detection_name as Detection, detail as \"What happened\", host as Host, mitre as MITRE"
+      }
+    },
+    "ds_health": {
+      "type": "ds.search",
+      "name": "Data health",
+      "options": {
+        "query": "index=wineventlog OR index=sysmon\n| stats latest(_time) as last_event, count as Events by source\n| eval \"Minutes since last event\"=round((now()-last_event)/60)\n| eval Status=if('Minutes since last event'<=60, \"Receiving\", \"No recent data\")\n| eval \"Log source\"=replace(source, \"XmlWinEventLog:\", \"\"), \"Last event\"=strftime(last_event, \"%d %b %H:%M\")\n| table \"Log source\", Status, \"Last event\", \"Minutes since last event\", Events",
+        "queryParameters": { "earliest": "-24h", "latest": "now" }
+      }
+    }
+  },
+  "visualizations": {
+    "viz_banner": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "**What this shows:** alerts from 9 detection rules (DET-001 to DET-009) in the SOC home lab, enriched from the detection catalog. **High** = act now, **Medium** = investigate. The data health table at the bottom shows whether logs are still arriving."
+      }
+    },
+    "viz_total": {
+      "type": "splunk.singlevalue",
+      "title": "Total alerts",
+      "dataSources": { "primary": "ds_total" },
+      "options": { "underLabel": "from 9 detection rules", "majorFontSize": 56 }
+    },
+    "viz_high": {
+      "type": "splunk.singlevalue",
+      "title": "High severity",
+      "dataSources": { "primary": "ds_high" },
+      "options": {
+        "underLabel": "need action now",
+        "majorFontSize": 56,
+        "majorColor": "> majorValue | rangeValue(majorColorEditorConfig)"
+      },
+      "context": {
+        "majorColorEditorConfig": [
+          { "value": "#118832", "to": 1 },
+          { "value": "#D41F1F", "from": 1 }
+        ]
+      }
+    },
+    "viz_techniques": {
+      "type": "splunk.singlevalue",
+      "title": "MITRE ATT&CK techniques",
+      "dataSources": { "primary": "ds_techniques" },
+      "options": { "underLabel": "distinct attacker behaviours", "majorFontSize": 56 }
+    },
+    "viz_last": {
+      "type": "splunk.singlevalue",
+      "title": "Last alert",
+      "dataSources": { "primary": "ds_last" },
+      "options": { "underLabel": "date and time of the newest alert", "majorFontSize": 32 }
+    },
+    "viz_story": {
+      "type": "splunk.table",
+      "title": "Attack story: stages in the order they happened",
+      "dataSources": { "primary": "ds_story" },
+      "options": {
+        "columnFormat": {
+          "Highest severity": {
+            "rowBackgroundColors": "> table | seriesByName(\"Highest severity\") | matchValue(severityColors)"
+          }
+        }
+      },
+      "context": {
+        "severityColors": [
+          { "match": "High", "value": "#F7C1C1" },
+          { "match": "Medium", "value": "#FAC775" }
+        ]
+      }
+    },
+    "viz_latest": {
+      "type": "splunk.table",
+      "title": "Latest alerts: what happened, newest first",
+      "dataSources": { "primary": "ds_latest" },
+      "options": {
+        "columnFormat": {
+          "Severity": {
+            "rowBackgroundColors": "> table | seriesByName(\"Severity\") | matchValue(severityColors)"
+          }
+        }
+      },
+      "context": {
+        "severityColors": [
+          { "match": "High", "value": "#F7C1C1" },
+          { "match": "Medium", "value": "#FAC775" }
+        ]
+      }
+    },
+    "viz_health": {
+      "type": "splunk.table",
+      "title": "Data health: are logs still arriving? (last 24 hours)",
+      "dataSources": { "primary": "ds_health" },
+      "options": {
+        "columnFormat": {
+          "Status": {
+            "rowBackgroundColors": "> table | seriesByName(\"Status\") | matchValue(statusColors)"
+          }
+        }
+      },
+      "context": {
+        "statusColors": [
+          { "match": "Receiving", "value": "#C0DD97" },
+          { "match": "No recent data", "value": "#F7C1C1" }
+        ]
+      }
+    }
+  },
+  "layout": {
+    "globalInputs": ["input_global_trp"],
+    "tabs": { "items": [ { "layoutId": "layout_1", "label": "Overview" } ] },
+    "layoutDefinitions": {
+      "layout_1": {
+        "type": "grid",
+        "options": { "width": 1440, "height": 1300 },
+        "structure": [
+          { "item": "viz_banner", "type": "block", "position": { "x": 0, "y": 0, "w": 1440, "h": 70 } },
+          { "item": "viz_total", "type": "block", "position": { "x": 0, "y": 70, "w": 360, "h": 150 } },
+          { "item": "viz_high", "type": "block", "position": { "x": 360, "y": 70, "w": 360, "h": 150 } },
+          { "item": "viz_techniques", "type": "block", "position": { "x": 720, "y": 70, "w": 360, "h": 150 } },
+          { "item": "viz_last", "type": "block", "position": { "x": 1080, "y": 70, "w": 360, "h": 150 } },
+          { "item": "viz_story", "type": "block", "position": { "x": 0, "y": 220, "w": 1440, "h": 380 } },
+          { "item": "viz_latest", "type": "block", "position": { "x": 0, "y": 600, "w": 1440, "h": 400 } },
+          { "item": "viz_health", "type": "block", "position": { "x": 0, "y": 1000, "w": 1440, "h": 300 } }
+        ]
+      }
+    }
+  }
+}
