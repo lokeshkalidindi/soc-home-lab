@@ -4,6 +4,8 @@ A self-built, isolated Security Operations Center (SOC) lab. I built the logging
 
 > All attacks ran inside an isolated virtual network. No real malware was used. Every "payload" was a harmless text file or a path to a file that does not exist.
 
+> **Follow-up project — [AI SOC Analyst](https://github.com/lokeshkalidindi/ai-soc-analyst):** I built a local AI analyst on top of this lab that automatically triages these same Splunk alerts. A small language model (running on-device via Ollama) investigates each detection, checks its evidence against the source logs, maps it to MITRE ATT&CK, and writes a case report for a human to review. Evaluated on a held-out attack set: **100% of attacks escalated, 0 missed.**
+
 ---
 
 ## Architecture
@@ -226,8 +228,9 @@ soc-home-lab/
 
 ## Future work
 
+- [x] Build an **AI analyst** on top of this lab to auto-triage the alerts — [ai-soc-analyst](https://github.com/lokeshkalidindi/ai-soc-analyst)
 - [ ] Install a Splunk Developer license and convert DET-001 to DET-009 into **scheduled alerts**
-- [ ] Build a SOC overview **dashboard**
+- [x] Build a SOC overview **dashboard**
 - [ ] Move the VMs from D: to E: (D: ran out of space for running-VM snapshots)
 - [ ] Add a Windows Enterprise evaluation VM + Active Directory for domain attack scenarios
 - [ ] Convert detections to **Sigma** format for SIEM portability
